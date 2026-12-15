@@ -3,7 +3,13 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { dirname, resolve } from 'node:path';
-import { scanFiles, scanString, makeSprite, type BundleParams } from '../src';
+import {
+  scanFiles,
+  scanString,
+  makeSprite,
+  compileSprite,
+  type BundleParams,
+} from '../src';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -51,4 +57,14 @@ test('scan string returns all positive and no negative results', async () => {
 test('sprite maker makes a sprite', async () => {
   await makeSprite(phosphorConfig, await scanFiles(phosphorConfig));
   assert.equal(true, true);
+});
+
+test('compileSprite returns the sprite without writing it', async () => {
+  const sprite = await compileSprite(
+    phosphorConfig,
+    await scanFiles(phosphorConfig),
+  );
+  for (const symbol of positiveSymbols) {
+    assert.ok(sprite.includes(`id="${symbol}"`), `sprite has ${symbol}`);
+  }
 });
