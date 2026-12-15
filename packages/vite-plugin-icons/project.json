@@ -39,7 +39,8 @@
       "outputs": ["{options.outputPath}"]
     },
     "test": {
-      "command": "cd packages/vite-plugin-icons && tsx ./test/validate.spec.ts"
+      "command": "cd packages/vite-plugin-icons && tsx ./test/validate.spec.ts && tsx ./test/plugin.spec.ts",
+      "dependsOn": ["^build"]
     },
     "lint": {}
   }

@@ -7,13 +7,20 @@ import SVGSpriter from 'svg-sprite';
 
 type Resource = {
   path: string;
-  contents: string;
+  contents: string | Buffer;
 };
 
-export const makeSprite = async (
-  { assetPath, symbolPattern, spritePath, config = {} }: BundleParams,
+type CompileResult = Record<string, Record<string, Resource>>;
+
+const compile = async (
+  {
+    assetPath,
+    symbolPattern,
+    spritePath,
+    config = {},
+  }: Omit<BundleParams, 'contentPaths'>,
   symbols: Set<string>,
-) => {
+): Promise<CompileResult> => {
   const resolvedSpritePath = resolve(spritePath);
 
   const sprite = new SVGSpriter({
@@ -44,13 +51,46 @@ export const makeSprite = async (
       .filter(Boolean),
   );
   const { result } = await sprite.compileAsync();
+  return result as CompileResult;
+};
+
+/**
+ * Writes the sprite for `symbols` to `spritePath`.
+ */
+export const makeSprite = async (
+  params: BundleParams,
+  symbols: Set<string>,
+) => {
+  const result = await compile(params, symbols);
   return Promise.all(
     Object.values(result).flatMap((mode) =>
-      Object.values(mode as Record<string, Resource>).map((resource) =>
+      Object.values(mode).map((resource) =>
         mkdir(dirname(resource.path), { recursive: true }).then(() =>
           writeFile(resource.path, resource.contents),
         ),
       ),
     ),
   );
+};
+
+/**
+ * Returns the sprite for `symbols` as a string instead of writing it, for
+ * tools that serve it from memory. `spritePath` is optional and only names
+ * the sprite for `svg-sprite`.
+ */
+export const compileSprite = async (
+  {
+    spritePath = 'sprite.svg',
+    ...params
+  }: Omit<BundleParams, 'contentPaths' | 'spritePath'> & {
+    spritePath?: string;
+  },
+  symbols: Set<string>,
+): Promise<string> => {
+  const result = await compile({ ...params, spritePath }, symbols);
+  const sprite = result.symbol?.sprite ?? Object.values(result)[0]?.sprite;
+  if (!sprite) {
+    throw new Error('svg-sprite produced no symbol sprite.');
+  }
+  return sprite.contents.toString();
 };
